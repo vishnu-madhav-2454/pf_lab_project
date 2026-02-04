@@ -3,14 +3,18 @@ const router = express.Router();
 const Transaction = require('../models/Transaction');
 const Book = require('../models/Book');
 const Member = require('../models/Member');
+const { Op } = require('sequelize');
 
 // Get all transactions
 router.get('/', async (req, res) => {
   try {
-    const transactions = await Transaction.find()
-      .populate('book')
-      .populate('member')
-      .sort({ createdAt: -1 });
+    const transactions = await Transaction.findAll({
+      include: [
+        { model: Book },
+        { model: Member }
+      ],
+      order: [['createdAt', 'DESC']]
+    });
     res.json(transactions);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -20,9 +24,12 @@ router.get('/', async (req, res) => {
 // Get single transaction
 router.get('/:id', async (req, res) => {
   try {
-    const transaction = await Transaction.findById(req.params.id)
-      .populate('book')
-      .populate('member');
+    const transaction = await Transaction.findByPk(req.params.id, {
+      include: [
+        { model: Book },
+        { model: Member }
+      ]
+    });
     if (!transaction) {
       return res.status(404).json({ message: 'Transaction not found' });
     }
@@ -38,7 +45,7 @@ router.post('/borrow', async (req, res) => {
     const { bookId, memberId, dueDate } = req.body;
 
     // Check if book exists and is available
-    const book = await Book.findById(bookId);
+    const book = await Book.findByPk(bookId);
     if (!book) {
       return res.status(404).json({ message: 'Book not found' });
     }
@@ -47,7 +54,7 @@ router.post('/borrow', async (req, res) => {
     }
 
     // Check if member exists
-    const member = await Member.findById(memberId);
+    const member = await Member.findByPk(memberId);
     if (!member) {
       return res.status(404).json({ message: 'Member not found' });
     }
@@ -56,9 +63,9 @@ router.post('/borrow', async (req, res) => {
     }
 
     // Create transaction
-    const transaction = new Transaction({
-      book: bookId,
-      member: memberId,
+    const transaction = await Transaction.create({
+      bookId: bookId,
+      memberId: memberId,
       dueDate: dueDate || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) // Default 14 days
     });
 
@@ -66,10 +73,12 @@ router.post('/borrow', async (req, res) => {
     book.availableCopies -= 1;
     await book.save();
 
-    const newTransaction = await transaction.save();
-    const populatedTransaction = await Transaction.findById(newTransaction._id)
-      .populate('book')
-      .populate('member');
+    const populatedTransaction = await Transaction.findByPk(transaction.id, {
+      include: [
+        { model: Book },
+        { model: Member }
+      ]
+    });
 
     res.status(201).json(populatedTransaction);
   } catch (error) {
@@ -80,7 +89,7 @@ router.post('/borrow', async (req, res) => {
 // Return a book
 router.put('/:id/return', async (req, res) => {
   try {
-    const transaction = await Transaction.findById(req.params.id);
+    const transaction = await Transaction.findByPk(req.params.id);
     if (!transaction) {
       return res.status(404).json({ message: 'Transaction not found' });
     }
@@ -100,14 +109,17 @@ router.put('/:id/return', async (req, res) => {
     }
 
     // Update book available copies
-    const book = await Book.findById(transaction.book);
+    const book = await Book.findByPk(transaction.bookId);
     book.availableCopies += 1;
     await book.save();
 
     await transaction.save();
-    const populatedTransaction = await Transaction.findById(transaction._id)
-      .populate('book')
-      .populate('member');
+    const populatedTransaction = await Transaction.findByPk(transaction.id, {
+      include: [
+        { model: Book },
+        { model: Member }
+      ]
+    });
 
     res.json(populatedTransaction);
   } catch (error) {
@@ -118,10 +130,14 @@ router.put('/:id/return', async (req, res) => {
 // Get member's transactions
 router.get('/member/:memberId', async (req, res) => {
   try {
-    const transactions = await Transaction.find({ member: req.params.memberId })
-      .populate('book')
-      .populate('member')
-      .sort({ createdAt: -1 });
+    const transactions = await Transaction.findAll({
+      where: { memberId: req.params.memberId },
+      include: [
+        { model: Book },
+        { model: Member }
+      ],
+      order: [['createdAt', 'DESC']]
+    });
     res.json(transactions);
   } catch (error) {
     res.status(500).json({ message: error.message });

@@ -5,7 +5,9 @@ const Book = require('../models/Book');
 // Get all books
 router.get('/', async (req, res) => {
   try {
-    const books = await Book.find();
+    const books = await Book.findAll({
+      order: [['createdAt', 'DESC']]
+    });
     res.json(books);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -15,7 +17,7 @@ router.get('/', async (req, res) => {
 // Get single book
 router.get('/:id', async (req, res) => {
   try {
-    const book = await Book.findById(req.params.id);
+    const book = await Book.findByPk(req.params.id);
     if (!book) {
       return res.status(404).json({ message: 'Book not found' });
     }
@@ -27,21 +29,19 @@ router.get('/:id', async (req, res) => {
 
 // Create book
 router.post('/', async (req, res) => {
-  const book = new Book({
-    title: req.body.title,
-    author: req.body.author,
-    isbn: req.body.isbn,
-    category: req.body.category,
-    publisher: req.body.publisher,
-    publishedYear: req.body.publishedYear,
-    copies: req.body.copies,
-    availableCopies: req.body.copies,
-    description: req.body.description
-  });
-
   try {
-    const newBook = await book.save();
-    res.status(201).json(newBook);
+    const book = await Book.create({
+      title: req.body.title,
+      author: req.body.author,
+      isbn: req.body.isbn,
+      category: req.body.category,
+      publisher: req.body.publisher,
+      publishedYear: req.body.publishedYear,
+      copies: req.body.copies,
+      availableCopies: req.body.copies,
+      description: req.body.description
+    });
+    res.status(201).json(book);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
@@ -50,19 +50,13 @@ router.post('/', async (req, res) => {
 // Update book
 router.put('/:id', async (req, res) => {
   try {
-    const book = await Book.findById(req.params.id);
+    const book = await Book.findByPk(req.params.id);
     if (!book) {
       return res.status(404).json({ message: 'Book not found' });
     }
 
-    Object.keys(req.body).forEach(key => {
-      if (req.body[key] !== undefined) {
-        book[key] = req.body[key];
-      }
-    });
-
-    const updatedBook = await book.save();
-    res.json(updatedBook);
+    await book.update(req.body);
+    res.json(book);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
@@ -71,11 +65,11 @@ router.put('/:id', async (req, res) => {
 // Delete book
 router.delete('/:id', async (req, res) => {
   try {
-    const book = await Book.findById(req.params.id);
+    const book = await Book.findByPk(req.params.id);
     if (!book) {
       return res.status(404).json({ message: 'Book not found' });
     }
-    await book.deleteOne();
+    await book.destroy();
     res.json({ message: 'Book deleted successfully' });
   } catch (error) {
     res.status(500).json({ message: error.message });

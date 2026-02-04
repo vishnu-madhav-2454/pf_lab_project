@@ -1,54 +1,61 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const sequelize = require('../config/database');
 
-const bookSchema = new mongoose.Schema({
+const Book = sequelize.define('Book', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true
+  },
   title: {
-    type: String,
-    required: true,
-    trim: true
+    type: DataTypes.STRING(255),
+    allowNull: false
   },
   author: {
-    type: String,
-    required: true,
-    trim: true
+    type: DataTypes.STRING(255),
+    allowNull: false
   },
   isbn: {
-    type: String,
-    required: true,
-    unique: true,
-    trim: true
+    type: DataTypes.STRING(20),
+    allowNull: false,
+    unique: true
   },
   category: {
-    type: String,
-    required: true,
-    enum: ['Fiction', 'Non-Fiction', 'Science', 'Technology', 'History', 'Biography', 'Other']
+    type: DataTypes.ENUM('Fiction', 'Non-Fiction', 'Science', 'History', 'Biography', 'Technology', 'Other'),
+    allowNull: false,
+    defaultValue: 'Fiction'
   },
   publisher: {
-    type: String,
-    trim: true
+    type: DataTypes.STRING(255),
+    allowNull: true
   },
   publishedYear: {
-    type: Number,
-    min: 1000,
-    max: new Date().getFullYear() + 1
+    type: DataTypes.INTEGER,
+    allowNull: true
   },
   copies: {
-    type: Number,
-    required: true,
-    default: 1,
-    min: 0
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 1,
+    validate: {
+      min: 0
+    }
   },
   availableCopies: {
-    type: Number,
-    required: true,
-    default: 1,
-    min: 0
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 1,
+    validate: {
+      min: 0
+    }
   },
   description: {
-    type: String,
-    trim: true
+    type: DataTypes.TEXT,
+    allowNull: true
   }
 }, {
+  tableName: 'books',
   timestamps: true
 });
 
-module.exports = mongoose.model('Book', bookSchema);
+module.exports = Book;

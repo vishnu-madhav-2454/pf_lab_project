@@ -1,7 +1,7 @@
 const express = require('express');
-const mongoose = require('mongoose');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const sequelize = require('./config/database');
 
 dotenv.config();
 
@@ -12,13 +12,19 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// MongoDB Connection
-mongoose.connect(process.env.MONGODB_URI, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-})
-.then(() => console.log('MongoDB connected successfully'))
-.catch((err) => console.error('MongoDB connection error:', err));
+// Import models
+const Book = require('./models/Book');
+const Member = require('./models/Member');
+const Transaction = require('./models/Transaction');
+
+// Database Connection
+sequelize.authenticate()
+  .then(() => {
+    console.log('MySQL connected successfully');
+    return sequelize.sync({ alter: true });
+  })
+  .then(() => console.log('Database tables synced'))
+  .catch((err) => console.error('Database connection error:', err));
 
 // Routes
 const bookRoutes = require('./routes/books');

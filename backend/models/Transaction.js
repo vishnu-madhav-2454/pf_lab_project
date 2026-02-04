@@ -1,39 +1,59 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const sequelize = require('../config/database');
+const Book = require('./Book');
+const Member = require('./Member');
 
-const transactionSchema = new mongoose.Schema({
-  book: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Book',
-    required: true
+const Transaction = sequelize.define('Transaction', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true
   },
-  member: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Member',
-    required: true
+  bookId: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    references: {
+      model: Book,
+      key: 'id'
+    }
+  },
+  memberId: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    references: {
+      model: Member,
+      key: 'id'
+    }
   },
   borrowDate: {
-    type: Date,
-    default: Date.now
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
   },
   dueDate: {
-    type: Date,
-    required: true
+    type: DataTypes.DATE,
+    allowNull: false
   },
   returnDate: {
-    type: Date
+    type: DataTypes.DATE,
+    allowNull: true
   },
   status: {
-    type: String,
-    enum: ['Borrowed', 'Returned', 'Overdue'],
-    default: 'Borrowed'
+    type: DataTypes.ENUM('Borrowed', 'Returned', 'Overdue'),
+    defaultValue: 'Borrowed'
   },
   fine: {
-    type: Number,
-    default: 0,
-    min: 0
+    type: DataTypes.DECIMAL(10, 2),
+    defaultValue: 0
   }
 }, {
+  tableName: 'transactions',
   timestamps: true
 });
 
-module.exports = mongoose.model('Transaction', transactionSchema);
+// Define associations
+Transaction.belongsTo(Book, { foreignKey: 'bookId' });
+Transaction.belongsTo(Member, { foreignKey: 'memberId' });
+Book.hasMany(Transaction, { foreignKey: 'bookId' });
+Member.hasMany(Transaction, { foreignKey: 'memberId' });
+
+module.exports = Transaction;
